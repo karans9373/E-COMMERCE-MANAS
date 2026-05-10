@@ -1,0 +1,444 @@
+//@version=6
+strategy("Institutional AI Hybrid SMC Strategy [Non-Repaint]", overlay=true, max_labels_count=500, max_lines_count=500, max_boxes_count=100, initial_capital=100000, commission_type=strategy.commission.percent, commission_value=0.04, pyramiding=0, calc_on_every_tick=false, process_orders_on_close=true, default_qty_type=strategy.percent_of_equity, default_qty_value=1.0)
+
+groupTrend = "Trend Filters"
+emaFastLen = input.int(20, "EMA Fast", minval=1, group=groupTrend)
+emaMidLen = input.int(50, "EMA Mid", minval=1, group=groupTrend)
+emaSlowLen = input.int(200, "EMA Slow", minval=1, group=groupTrend)
+adxLen = input.int(14, "ADX Length", minval=2, group=groupTrend)
+adxThreshold = input.float(18.0, "ADX Threshold", minval=5.0, group=groupTrend)
+htfBiasTf = input.timeframe("240", "HTF Bias Timeframe", group=groupTrend)
+htfStructureTf = input.timeframe("60", "HTF Structure Timeframe", group=groupTrend)
+
+groupSMC = "SMC Engine"
+pivotLeft = input.int(3, "Pivot Left Bars", minval=1, group=groupSMC)
+pivotRight = input.int(3, "Pivot Right Bars", minval=1, group=groupSMC)
+sweepLookback = input.int(10, "Liquidity Sweep Lookback", minval=3, group=groupSMC)
+eqToleranceAtr = input.float(0.15, "Equal High/Low ATR Tolerance", minval=0.01, step=0.01, group=groupSMC)
+obSearchBars = input.int(8, "Order Block Search Bars", minval=2, maxval=20, group=groupSMC)
+targetLookback = input.int(50, "Liquidity Target Lookback", minval=10, group=groupSMC)
+
+groupMomentum = "Momentum + Volume"
+rsiLen = input.int(14, "RSI Length", minval=2, group=groupMomentum)
+rsiBullMin = input.float(55.0, "Bull RSI Min", minval=40.0, maxval=80.0, group=groupMomentum)
+rsiBearMax = input.float(45.0, "Bear RSI Max", minval=20.0, maxval=60.0, group=groupMomentum)
+macdFast = input.int(12, "MACD Fast", minval=1, group=groupMomentum)
+macdSlow = input.int(26, "MACD Slow", minval=2, group=groupMomentum)
+macdSignalLen = input.int(9, "MACD Signal", minval=1, group=groupMomentum)
+volumeLen = input.int(20, "Volume Average Length", minval=2, group=groupMomentum)
+volumeSpikeMult = input.float(1.2, "Volume Spike Multiplier", minval=0.5, step=0.05, group=groupMomentum)
+bodyStrengthMin = input.float(0.55, "Body Strength Min", minval=0.2, maxval=1.0, step=0.05, group=groupMomentum)
+
+groupVol = "Volatility Filters"
+atrLen = input.int(14, "ATR Length", minval=2, group=groupVol)
+atrStopMult = input.float(1.8, "ATR Stop Multiplier", minval=0.5, step=0.1, group=groupVol)
+atrTrailMult = input.float(1.2, "ATR Trailing Multiplier", minval=0.5, step=0.1, group=groupVol)
+atrMinPct = input.float(0.25, "Min ATR %", minval=0.05, step=0.05, group=groupVol)
+atrMaxPct = input.float(4.5, "Max ATR %", minval=0.5, step=0.1, group=groupVol)
+
+groupRisk = "Risk Management"
+riskPct = input.float(1.0, "Position Size % Equity", minval=0.1, maxval=10.0, step=0.1, group=groupRisk)
+lossLimitBaseCapital = input.float(100000.0, "Daily Loss Base Capital", minval=1000.0, step=1000.0, group=groupRisk)
+minRR = input.float(1.8, "Minimum Risk/Reward", minval=0.5, step=0.1, group=groupRisk)
+tp1RR = input.float(1.2, "TP1 RR", minval=0.5, step=0.1, group=groupRisk)
+tp2RR = input.float(2.0, "TP2 RR", minval=1.0, step=0.1, group=groupRisk)
+tp3RR = input.float(3.0, "TP3 RR", minval=1.5, step=0.1, group=groupRisk)
+breakevenRR = input.float(1.0, "Breakeven Trigger RR", minval=0.5, step=0.1, group=groupRisk)
+trailStartRR = input.float(1.6, "Trail Start RR", minval=0.5, step=0.1, group=groupRisk)
+dailyLossLimitPct = input.float(2.0, "Daily Loss Limit % of Initial Capital", minval=0.1, step=0.1, group=groupRisk)
+maxConsecutiveLosses = input.int(3, "Max Consecutive Losses", minval=1, group=groupRisk)
+
+groupScore = "AI Weighted Scoring"
+scoreThreshold = input.int(80, "Score Threshold", minval=50, maxval=100, group=groupScore)
+wTrend = input.int(22, "Weight Trend", minval=0, maxval=30, group=groupScore)
+wHtf = input.int(14, "Weight HTF Bias", minval=0, maxval=25, group=groupScore)
+wBos = input.int(14, "Weight BOS / CHOCH", minval=0, maxval=25, group=groupScore)
+wSweep = input.int(12, "Weight Liquidity Sweep", minval=0, maxval=25, group=groupScore)
+wOrderBlock = input.int(8, "Weight Order Block / Zone", minval=0, maxval=20, group=groupScore)
+wFvg = input.int(8, "Weight FVG", minval=0, maxval=20, group=groupScore)
+wMomentum = input.int(10, "Weight Momentum", minval=0, maxval=20, group=groupScore)
+wVolume = input.int(6, "Weight Volume", minval=0, maxval=15, group=groupScore)
+wCandle = input.int(6, "Weight Candle Quality", minval=0, maxval=15, group=groupScore)
+
+groupVisual = "Visuals"
+showDashboard = input.bool(true, "Show Dashboard", group=groupVisual)
+showOrderBlocks = input.bool(true, "Show Order Block Zones", group=groupVisual)
+showTargets = input.bool(true, "Show Targets", group=groupVisual)
+showHeatmap = input.bool(true, "Show Trend Heatmap", group=groupVisual)
+
+f_safe_div(num, den) =>
+    den == 0.0 ? 0.0 : num / den
+
+f_clamp(value, minValue, maxValue) =>
+    math.max(minValue, math.min(maxValue, value))
+
+f_score(cond, weight) =>
+    cond ? weight : 0
+
+confirmed = barstate.isconfirmed
+hlc3Value = hlc3
+emaFast = ta.ema(close, emaFastLen)
+emaMid = ta.ema(close, emaMidLen)
+emaSlow = ta.ema(close, emaSlowLen)
+vwapValue = ta.vwap(hlc3Value)
+atrValue = ta.atr(atrLen)
+atrPct = f_safe_div(atrValue, close) * 100.0
+rsiValue = ta.rsi(close, rsiLen)
+[macdLine, macdSignal, macdHist] = ta.macd(close, macdFast, macdSlow, macdSignalLen)
+volumeAvg = ta.sma(volume, volumeLen)
+volumeRatio = f_safe_div(volume, volumeAvg)
+bodySize = math.abs(close - open)
+rangeSize = math.max(high - low, syminfo.mintick)
+bodyStrength = f_safe_div(bodySize, rangeSize)
+
+[diPlus, diMinus, adxValue] = ta.dmi(adxLen, adxLen)
+
+htfClose = request.security(syminfo.tickerid, htfBiasTf, close, barmerge.gaps_off, barmerge.lookahead_off)
+htfEmaFast = request.security(syminfo.tickerid, htfBiasTf, ta.ema(close, emaFastLen), barmerge.gaps_off, barmerge.lookahead_off)
+htfEmaMid = request.security(syminfo.tickerid, htfBiasTf, ta.ema(close, emaMidLen), barmerge.gaps_off, barmerge.lookahead_off)
+htfEmaSlow = request.security(syminfo.tickerid, htfBiasTf, ta.ema(close, emaSlowLen), barmerge.gaps_off, barmerge.lookahead_off)
+htfVwap = request.security(syminfo.tickerid, htfBiasTf, ta.vwap(hlc3), barmerge.gaps_off, barmerge.lookahead_off)
+[htfDiPlus, htfDiMinus, htfAdx] = request.security(syminfo.tickerid, htfBiasTf, ta.dmi(adxLen, adxLen), barmerge.gaps_off, barmerge.lookahead_off)
+structureBull = request.security(syminfo.tickerid, htfStructureTf, close > ta.ema(close, emaMidLen) and ta.ema(close, emaFastLen) > ta.ema(close, emaMidLen), barmerge.gaps_off, barmerge.lookahead_off)
+structureBear = request.security(syminfo.tickerid, htfStructureTf, close < ta.ema(close, emaMidLen) and ta.ema(close, emaFastLen) < ta.ema(close, emaMidLen), barmerge.gaps_off, barmerge.lookahead_off)
+
+trendBull = close > emaFast and emaFast > emaMid and emaMid > emaSlow and close > vwapValue and adxValue > adxThreshold and diPlus > diMinus
+trendBear = close < emaFast and emaFast < emaMid and emaMid < emaSlow and close < vwapValue and adxValue > adxThreshold and diMinus > diPlus
+htfBull = htfClose > htfEmaFast and htfEmaFast > htfEmaMid and htfEmaMid > htfEmaSlow and htfClose > htfVwap and htfAdx > adxThreshold and htfDiPlus > htfDiMinus
+htfBear = htfClose < htfEmaFast and htfEmaFast < htfEmaMid and htfEmaMid < htfEmaSlow and htfClose < htfVwap and htfAdx > adxThreshold and htfDiMinus > htfDiPlus
+volatilityOk = atrPct >= atrMinPct and atrPct <= atrMaxPct
+strongBullMomentum = rsiValue >= rsiBullMin and macdLine > macdSignal and macdHist > 0
+strongBearMomentum = rsiValue <= rsiBearMax and macdLine < macdSignal and macdHist < 0
+volumeConfirmed = volumeRatio >= volumeSpikeMult
+strongBullCandle = close > open and bodyStrength >= bodyStrengthMin and close >= high - rangeSize * 0.2
+strongBearCandle = close < open and bodyStrength >= bodyStrengthMin and close <= low + rangeSize * 0.2
+
+pivotHigh = ta.pivothigh(high, pivotLeft, pivotRight)
+pivotLow = ta.pivotlow(low, pivotLeft, pivotRight)
+
+var float lastSwingHigh = na
+var float prevSwingHigh = na
+var float lastSwingLow = na
+var float prevSwingLow = na
+var int lastSwingHighBar = na
+var int lastSwingLowBar = na
+var int structureState = 0
+
+if not na(pivotHigh)
+    prevSwingHigh := lastSwingHigh
+    lastSwingHigh := pivotHigh
+    lastSwingHighBar := bar_index - pivotRight
+
+if not na(pivotLow)
+    prevSwingLow := lastSwingLow
+    lastSwingLow := pivotLow
+    lastSwingLowBar := bar_index - pivotRight
+
+bullBos = confirmed and not na(lastSwingHigh) and close > lastSwingHigh and close[1] <= lastSwingHigh
+bearBos = confirmed and not na(lastSwingLow) and close < lastSwingLow and close[1] >= lastSwingLow
+bullChoch = bullBos and structureState == -1
+bearChoch = bearBos and structureState == 1
+
+if bullBos
+    structureState := 1
+else if bearBos
+    structureState := -1
+
+recentLiquidityLow = ta.lowest(low[1], sweepLookback)
+recentLiquidityHigh = ta.highest(high[1], sweepLookback)
+bullSweep = confirmed and low < recentLiquidityLow and close > recentLiquidityLow and close > open
+bearSweep = confirmed and high > recentLiquidityHigh and close < recentLiquidityHigh and close < open
+
+bullFvg = confirmed and bar_index > 2 and low > high[2] and (low - high[2]) > atrValue * 0.1
+bearFvg = confirmed and bar_index > 2 and high < low[2] and (low[2] - high) > atrValue * 0.1
+
+equalHighs = not na(lastSwingHigh) and not na(prevSwingHigh) and math.abs(lastSwingHigh - prevSwingHigh) <= atrValue * eqToleranceAtr
+equalLows = not na(lastSwingLow) and not na(prevSwingLow) and math.abs(lastSwingLow - prevSwingLow) <= atrValue * eqToleranceAtr
+bullInducement = equalLows and bullSweep
+bearInducement = equalHighs and bearSweep
+
+swingMid = not na(lastSwingHigh) and not na(lastSwingLow) ? (lastSwingHigh + lastSwingLow) * 0.5 : na
+discountZone = not na(swingMid) and close <= swingMid
+premiumZone = not na(swingMid) and close >= swingMid
+
+var float bullishObHigh = na
+var float bullishObLow = na
+var float bearishObHigh = na
+var float bearishObLow = na
+float foundBullObHigh = na
+float foundBullObLow = na
+float foundBearObHigh = na
+float foundBearObLow = na
+
+if bullBos
+    foundBullObHigh := na
+    foundBullObLow := na
+    for i = 1 to obSearchBars
+        if close[i] < open[i]
+            foundBullObHigh := high[i]
+            foundBullObLow := low[i]
+            break
+    bullishObHigh := foundBullObHigh
+    bullishObLow := foundBullObLow
+
+if bearBos
+    foundBearObHigh := na
+    foundBearObLow := na
+    for i = 1 to obSearchBars
+        if close[i] > open[i]
+            foundBearObHigh := high[i]
+            foundBearObLow := low[i]
+            break
+    bearishObHigh := foundBearObHigh
+    bearishObLow := foundBearObLow
+
+inBullOb = not na(bullishObHigh) and not na(bullishObLow) and low <= bullishObHigh and close >= bullishObLow
+inBearOb = not na(bearishObHigh) and not na(bearishObLow) and high >= bearishObLow and close <= bearishObHigh
+
+bullScore = 0
+bullScore += f_score(trendBull, wTrend)
+bullScore += f_score(htfBull and structureBull, wHtf)
+bullScore += f_score(bullBos or bullChoch, wBos)
+bullScore += f_score(bullSweep or bullInducement, wSweep)
+bullScore += f_score(inBullOb or discountZone, wOrderBlock)
+bullScore += f_score(bullFvg, wFvg)
+bullScore += f_score(strongBullMomentum, wMomentum)
+bullScore += f_score(volumeConfirmed, wVolume)
+bullScore += f_score(strongBullCandle, wCandle)
+
+bearScore = 0
+bearScore += f_score(trendBear, wTrend)
+bearScore += f_score(htfBear and structureBear, wHtf)
+bearScore += f_score(bearBos or bearChoch, wBos)
+bearScore += f_score(bearSweep or bearInducement, wSweep)
+bearScore += f_score(inBearOb or premiumZone, wOrderBlock)
+bearScore += f_score(bearFvg, wFvg)
+bearScore += f_score(strongBearMomentum, wMomentum)
+bearScore += f_score(volumeConfirmed, wVolume)
+bearScore += f_score(strongBearCandle, wCandle)
+
+regimeScore = f_clamp(adxValue / 35.0, 0.0, 1.0)
+fakeBreakoutRiskBull = f_clamp(1.0 - regimeScore + (bearSweep ? 0.25 : 0.0), 0.0, 1.0)
+fakeBreakoutRiskBear = f_clamp(1.0 - regimeScore + (bullSweep ? 0.25 : 0.0), 0.0, 1.0)
+confidenceBull = f_clamp(bullScore * (1.0 - fakeBreakoutRiskBull), 0.0, 100.0)
+confidenceBear = f_clamp(bearScore * (1.0 - fakeBreakoutRiskBear), 0.0, 100.0)
+
+rawLongStop = math.min(nz(lastSwingLow, low), close - atrValue * atrStopMult)
+if not na(bullishObLow)
+    rawLongStop := math.min(rawLongStop, bullishObLow)
+longRisk = math.max(close - rawLongStop, syminfo.mintick * 5)
+liquidityTargetLong = ta.highest(high[1], targetLookback)
+longTp1 = close + longRisk * tp1RR
+longTp2 = math.max(close + longRisk * tp2RR, liquidityTargetLong)
+longTp3 = math.max(close + longRisk * tp3RR, nz(lastSwingHigh, close + longRisk * tp3RR))
+longRR = f_safe_div(longTp2 - close, close - rawLongStop)
+
+rawShortStop = math.max(nz(lastSwingHigh, high), close + atrValue * atrStopMult)
+if not na(bearishObHigh)
+    rawShortStop := math.max(rawShortStop, bearishObHigh)
+shortRisk = math.max(rawShortStop - close, syminfo.mintick * 5)
+liquidityTargetShort = ta.lowest(low[1], targetLookback)
+shortTp1 = close - shortRisk * tp1RR
+shortTp2 = math.min(close - shortRisk * tp2RR, liquidityTargetShort)
+shortTp3 = math.min(close - shortRisk * tp3RR, nz(lastSwingLow, close - shortRisk * tp3RR))
+shortRR = f_safe_div(close - shortTp2, rawShortStop - close)
+
+var float entryNetProfit = na
+var float dayClosedPnl = 0.0
+var int consecutiveLosses = 0
+var float lastClosedTradePnl = 0.0
+var float activeLongStop = na
+var float activeShortStop = na
+var float activeLongTp1 = na
+var float activeLongTp2 = na
+var float activeLongTp3 = na
+var float activeShortTp1 = na
+var float activeShortTp2 = na
+var float activeShortTp3 = na
+var array<float> recentTradePnls = array.new_float()
+
+newSessionDay = ta.change(time("D")) != 0
+if newSessionDay
+    dayClosedPnl := 0.0
+    consecutiveLosses := 0
+
+newLongTrade = strategy.position_size > 0 and strategy.position_size[1] <= 0
+newShortTrade = strategy.position_size < 0 and strategy.position_size[1] >= 0
+justClosedTrade = strategy.position_size == 0 and strategy.position_size[1] != 0
+
+if newLongTrade or newShortTrade
+    entryNetProfit := strategy.netprofit
+
+if justClosedTrade
+    tradePnl = strategy.netprofit - nz(entryNetProfit, strategy.netprofit)
+    lastClosedTradePnl := tradePnl
+    dayClosedPnl += tradePnl
+    consecutiveLosses := tradePnl < 0 ? consecutiveLosses + 1 : 0
+    array.push(recentTradePnls, tradePnl)
+    if array.size(recentTradePnls) > 20
+        array.shift(recentTradePnls)
+    entryNetProfit := na
+    activeLongStop := na
+    activeShortStop := na
+    activeLongTp1 := na
+    activeLongTp2 := na
+    activeLongTp3 := na
+    activeShortTp1 := na
+    activeShortTp2 := na
+    activeShortTp3 := na
+
+dailyLossLimitCash = lossLimitBaseCapital * dailyLossLimitPct * 0.01
+riskLock = dayClosedPnl <= -dailyLossLimitCash or consecutiveLosses >= maxConsecutiveLosses
+
+canLong = confirmed and not riskLock and strategy.position_size == 0 and volatilityOk and bullScore >= scoreThreshold and confidenceBull >= scoreThreshold * 0.7 and longRR >= minRR and trendBull and htfBull and structureBull and (bullBos or bullChoch) and (bullSweep or bullInducement) and strongBullMomentum and volumeConfirmed and strongBullCandle
+canShort = confirmed and not riskLock and strategy.position_size == 0 and volatilityOk and bearScore >= scoreThreshold and confidenceBear >= scoreThreshold * 0.7 and shortRR >= minRR and trendBear and htfBear and structureBear and (bearBos or bearChoch) and (bearSweep or bearInducement) and strongBearMomentum and volumeConfirmed and strongBearCandle
+
+if canLong
+    strategy.entry("Long", strategy.long, qty=riskPct, comment="BUY NOW")
+    activeLongStop := rawLongStop
+    activeLongTp1 := longTp1
+    activeLongTp2 := longTp2
+    activeLongTp3 := longTp3
+
+if canShort
+    strategy.entry("Short", strategy.short, qty=riskPct, comment="SELL NOW")
+    activeShortStop := rawShortStop
+    activeShortTp1 := shortTp1
+    activeShortTp2 := shortTp2
+    activeShortTp3 := shortTp3
+
+if strategy.position_size > 0
+    avgPrice = strategy.position_avg_price
+    openRisk = math.max(avgPrice - nz(activeLongStop, rawLongStop), syminfo.mintick * 5)
+    longStopDynamic = nz(activeLongStop, rawLongStop)
+    if high >= avgPrice + openRisk * breakevenRR
+        longStopDynamic := math.max(longStopDynamic, avgPrice)
+    if high >= avgPrice + openRisk * trailStartRR
+        longStopDynamic := math.max(longStopDynamic, close - atrValue * atrTrailMult)
+    activeLongStop := longStopDynamic
+    strategy.exit("Long TP1", from_entry="Long", stop=activeLongStop, limit=activeLongTp1, qty_percent=33)
+    strategy.exit("Long TP2", from_entry="Long", stop=activeLongStop, limit=activeLongTp2, qty_percent=33)
+    strategy.exit("Long TP3", from_entry="Long", stop=activeLongStop, limit=activeLongTp3, qty_percent=34)
+    if bearChoch or (bearScore >= scoreThreshold and trendBear)
+        strategy.close("Long", comment="TREND REVERSAL")
+
+if strategy.position_size < 0
+    avgPrice = strategy.position_avg_price
+    openRisk = math.max(nz(activeShortStop, rawShortStop) - avgPrice, syminfo.mintick * 5)
+    shortStopDynamic = nz(activeShortStop, rawShortStop)
+    if low <= avgPrice - openRisk * breakevenRR
+        shortStopDynamic := math.min(shortStopDynamic, avgPrice)
+    if low <= avgPrice - openRisk * trailStartRR
+        shortStopDynamic := math.min(shortStopDynamic, close + atrValue * atrTrailMult)
+    activeShortStop := shortStopDynamic
+    strategy.exit("Short TP1", from_entry="Short", stop=activeShortStop, limit=activeShortTp1, qty_percent=33)
+    strategy.exit("Short TP2", from_entry="Short", stop=activeShortStop, limit=activeShortTp2, qty_percent=33)
+    strategy.exit("Short TP3", from_entry="Short", stop=activeShortStop, limit=activeShortTp3, qty_percent=34)
+    if bullChoch or (bullScore >= scoreThreshold and trendBull)
+        strategy.close("Short", comment="TREND REVERSAL")
+
+winRate = strategy.closedtrades > 0 ? strategy.wintrades / strategy.closedtrades * 100.0 : 0.0
+profitFactor = strategy.grossloss != 0 ? strategy.grossprofit / math.abs(strategy.grossloss) : 0.0
+expectancy = strategy.closedtrades > 0 ? strategy.netprofit / strategy.closedtrades : 0.0
+recentTradeCount = array.size(recentTradePnls)
+sumTradePnl = 0.0
+for i = 0 to 19
+    if i < recentTradeCount
+        sumTradePnl += array.get(recentTradePnls, i)
+avgTradePnl = recentTradeCount > 0 ? sumTradePnl / recentTradeCount : 0.0
+varianceTradePnl = 0.0
+for i = 0 to 19
+    if i < recentTradeCount
+        pnlDiff = array.get(recentTradePnls, i) - avgTradePnl
+        varianceTradePnl += pnlDiff * pnlDiff
+tradePnlStdev = recentTradeCount > 1 ? math.sqrt(varianceTradePnl / recentTradeCount) : 0.0
+sharpeStyle = tradePnlStdev != 0 ? avgTradePnl / tradePnlStdev : 0.0
+
+trendHeat = trendBull ? color.new(color.lime, 82) : trendBear ? color.new(color.red, 82) : color.new(color.orange, 86)
+bgcolor(showHeatmap ? trendHeat : na)
+
+plot(emaFast, "EMA 20", color=color.new(color.teal, 0), linewidth=2)
+plot(emaMid, "EMA 50", color=color.new(color.orange, 0), linewidth=2)
+plot(emaSlow, "EMA 200", color=color.new(color.red, 0), linewidth=2)
+plot(vwapValue, "VWAP", color=color.new(color.aqua, 0), linewidth=2)
+plot(lastSwingHigh, "Swing High", color=color.new(color.fuchsia, 35), style=plot.style_stepline)
+plot(lastSwingLow, "Swing Low", color=color.new(color.yellow, 35), style=plot.style_stepline)
+plot(swingMid, "Premium / Discount Mid", color=color.new(color.white, 65), linewidth=1)
+
+bullObTopPlot = plot(showOrderBlocks ? bullishObHigh : na, "Bullish OB High", color=color.new(color.green, 70), style=plot.style_linebr)
+bullObBottomPlot = plot(showOrderBlocks ? bullishObLow : na, "Bullish OB Low", color=color.new(color.green, 70), style=plot.style_linebr)
+bearObTopPlot = plot(showOrderBlocks ? bearishObHigh : na, "Bearish OB High", color=color.new(color.red, 70), style=plot.style_linebr)
+bearObBottomPlot = plot(showOrderBlocks ? bearishObLow : na, "Bearish OB Low", color=color.new(color.red, 70), style=plot.style_linebr)
+fill(bullObTopPlot, bullObBottomPlot, color=color.new(color.green, 88), title="Bullish OB Zone")
+fill(bearObTopPlot, bearObBottomPlot, color=color.new(color.red, 88), title="Bearish OB Zone")
+
+plot(showTargets and strategy.position_size > 0 ? activeLongTp1 : na, "Long TP1", color=color.new(color.green, 10), style=plot.style_linebr)
+plot(showTargets and strategy.position_size > 0 ? activeLongTp2 : na, "Long TP2", color=color.new(color.green, 0), style=plot.style_linebr)
+plot(showTargets and strategy.position_size > 0 ? activeLongTp3 : na, "Long TP3", color=color.new(color.green, 0), linewidth=2, style=plot.style_linebr)
+plot(showTargets and strategy.position_size > 0 ? activeLongStop : na, "Long Stop", color=color.new(color.red, 0), linewidth=2, style=plot.style_linebr)
+plot(showTargets and strategy.position_size < 0 ? activeShortTp1 : na, "Short TP1", color=color.new(color.red, 10), style=plot.style_linebr)
+plot(showTargets and strategy.position_size < 0 ? activeShortTp2 : na, "Short TP2", color=color.new(color.red, 0), style=plot.style_linebr)
+plot(showTargets and strategy.position_size < 0 ? activeShortTp3 : na, "Short TP3", color=color.new(color.red, 0), linewidth=2, style=plot.style_linebr)
+plot(showTargets and strategy.position_size < 0 ? activeShortStop : na, "Short Stop", color=color.new(color.green, 0), linewidth=2, style=plot.style_linebr)
+
+plotshape(canLong, title="Buy Marker", style=shape.labelup, location=location.belowbar, color=color.new(color.lime, 0), text="BUY", textcolor=color.black, size=size.small)
+plotshape(canShort, title="Sell Marker", style=shape.labeldown, location=location.abovebar, color=color.new(color.red, 0), text="SELL", textcolor=color.white, size=size.small)
+plotshape(bullBos, title="Bull BOS", style=shape.circle, location=location.belowbar, color=color.new(color.aqua, 0), size=size.tiny, text="BOS")
+plotshape(bearBos, title="Bear BOS", style=shape.circle, location=location.abovebar, color=color.new(color.orange, 0), size=size.tiny, text="BOS")
+plotshape(bullSweep, title="Bull Sweep", style=shape.triangleup, location=location.belowbar, color=color.new(color.green, 0), size=size.tiny, text="LQ")
+plotshape(bearSweep, title="Bear Sweep", style=shape.triangledown, location=location.abovebar, color=color.new(color.red, 0), size=size.tiny, text="LQ")
+
+tradePnlLast = justClosedTrade ? lastClosedTradePnl : 0.0
+takeProfitHit = justClosedTrade and lastClosedTradePnl > 0
+stopLossHit = justClosedTrade and lastClosedTradePnl < 0
+trendReversal = confirmed and ((strategy.position_size > 0 and bearChoch) or (strategy.position_size < 0 and bullChoch))
+strongBuy = canLong and bullScore >= 90 and confidenceBull >= 75
+strongSell = canShort and bearScore >= 90 and confidenceBear >= 75
+exitSignal = justClosedTrade
+
+alertcondition(canLong, "BUY NOW", "BUY NOW | {{ticker}} | {{interval}}")
+alertcondition(canShort, "SELL NOW", "SELL NOW | {{ticker}} | {{interval}}")
+alertcondition(strongBuy, "STRONG BUY", "STRONG BUY | {{ticker}} | {{interval}}")
+alertcondition(strongSell, "STRONG SELL", "STRONG SELL | {{ticker}} | {{interval}}")
+alertcondition(exitSignal, "EXIT", "EXIT | {{ticker}} | {{interval}}")
+alertcondition(takeProfitHit, "TAKE PROFIT HIT", "TAKE PROFIT HIT | {{ticker}} | {{interval}}")
+alertcondition(stopLossHit, "STOPLOSS HIT", "STOPLOSS HIT | {{ticker}} | {{interval}}")
+alertcondition(trendReversal, "TREND REVERSAL", "TREND REVERSAL | {{ticker}} | {{interval}}")
+
+if canLong
+    alert("BUY NOW | " + syminfo.ticker + " | " + timeframe.period + " | Entry " + str.tostring(close, format.mintick) + " | Stop " + str.tostring(rawLongStop, format.mintick) + " | TP1 " + str.tostring(longTp1, format.mintick) + " | TP2 " + str.tostring(longTp2, format.mintick) + " | TP3 " + str.tostring(longTp3, format.mintick), alert.freq_once_per_bar_close)
+
+if canShort
+    alert("SELL NOW | " + syminfo.ticker + " | " + timeframe.period + " | Entry " + str.tostring(close, format.mintick) + " | Stop " + str.tostring(rawShortStop, format.mintick) + " | TP1 " + str.tostring(shortTp1, format.mintick) + " | TP2 " + str.tostring(shortTp2, format.mintick) + " | TP3 " + str.tostring(shortTp3, format.mintick), alert.freq_once_per_bar_close)
+
+if exitSignal
+    alert("EXIT | " + syminfo.ticker + " | " + timeframe.period + " | Closed PnL " + str.tostring(tradePnlLast, format.mintick), alert.freq_once_per_bar_close)
+
+var table dashboard = table.new(position.top_right, 2, 13, border_width=1)
+if barstate.islast and showDashboard
+    table.cell(dashboard, 0, 0, "AI Hybrid SMC", text_color=color.white, bgcolor=color.new(color.black, 0))
+    table.cell(dashboard, 1, 0, structureState == 1 ? "Bullish" : structureState == -1 ? "Bearish" : "Neutral", text_color=color.white, bgcolor=structureState == 1 ? color.new(color.green, 35) : structureState == -1 ? color.new(color.red, 35) : color.new(color.gray, 60))
+    table.cell(dashboard, 0, 1, "Bull Score", text_color=color.white, bgcolor=color.new(color.black, 0))
+    table.cell(dashboard, 1, 1, str.tostring(bullScore) + " / 100", text_color=color.white, bgcolor=color.new(color.green, 75))
+    table.cell(dashboard, 0, 2, "Bear Score", text_color=color.white, bgcolor=color.new(color.black, 0))
+    table.cell(dashboard, 1, 2, str.tostring(bearScore) + " / 100", text_color=color.white, bgcolor=color.new(color.red, 75))
+    table.cell(dashboard, 0, 3, "Confidence", text_color=color.white, bgcolor=color.new(color.black, 0))
+    table.cell(dashboard, 1, 3, str.tostring(math.max(confidenceBull, confidenceBear), "#.0"), text_color=color.white, bgcolor=color.new(color.blue, 70))
+    table.cell(dashboard, 0, 4, "Volatility", text_color=color.white, bgcolor=color.new(color.black, 0))
+    table.cell(dashboard, 1, 4, str.tostring(atrPct, "#.00") + "%", text_color=color.white, bgcolor=volatilityOk ? color.new(color.green, 75) : color.new(color.orange, 70))
+    table.cell(dashboard, 0, 5, "Win Rate", text_color=color.white, bgcolor=color.new(color.black, 0))
+    table.cell(dashboard, 1, 5, str.tostring(winRate, "#.0") + "%", text_color=color.white, bgcolor=color.new(color.black, 15))
+    table.cell(dashboard, 0, 6, "Profit Factor", text_color=color.white, bgcolor=color.new(color.black, 0))
+    table.cell(dashboard, 1, 6, str.tostring(profitFactor, "#.00"), text_color=color.white, bgcolor=color.new(color.black, 15))
+    table.cell(dashboard, 0, 7, "Expectancy", text_color=color.white, bgcolor=color.new(color.black, 0))
+    table.cell(dashboard, 1, 7, str.tostring(expectancy, "#.00"), text_color=color.white, bgcolor=color.new(color.black, 15))
+    table.cell(dashboard, 0, 8, "Sharpe Style", text_color=color.white, bgcolor=color.new(color.black, 0))
+    table.cell(dashboard, 1, 8, str.tostring(sharpeStyle, "#.00"), text_color=color.white, bgcolor=color.new(color.black, 15))
+    table.cell(dashboard, 0, 9, "Day PnL", text_color=color.white, bgcolor=color.new(color.black, 0))
+    table.cell(dashboard, 1, 9, str.tostring(dayClosedPnl, "#.00"), text_color=color.white, bgcolor=dayClosedPnl >= 0 ? color.new(color.green, 80) : color.new(color.red, 80))
+    table.cell(dashboard, 0, 10, "Loss Streak", text_color=color.white, bgcolor=color.new(color.black, 0))
+    table.cell(dashboard, 1, 10, str.tostring(consecutiveLosses), text_color=color.white, bgcolor=consecutiveLosses < maxConsecutiveLosses ? color.new(color.black, 15) : color.new(color.red, 60))
+    table.cell(dashboard, 0, 11, "Risk Lock", text_color=color.white, bgcolor=color.new(color.black, 0))
+    table.cell(dashboard, 1, 11, riskLock ? "ACTIVE" : "OFF", text_color=color.white, bgcolor=riskLock ? color.new(color.red, 35) : color.new(color.green, 75))
+    table.cell(dashboard, 0, 12, "RR Filter", text_color=color.white, bgcolor=color.new(color.black, 0))
+    table.cell(dashboard, 1, 12, "L " + str.tostring(longRR, "#.00") + " | S " + str.tostring(shortRR, "#.00"), text_color=color.white, bgcolor=color.new(color.black, 15))

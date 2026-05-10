@@ -1,0 +1,238 @@
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@500;600;700&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #f3f5f8;
+  --bg-soft: #eef2f6;
+  --surface: rgba(255, 255, 255, 0.84);
+  --surface-strong: #ffffff;
+  --line: rgba(15, 23, 42, 0.08);
+  --text: #0f172a;
+  --muted: #64748b;
+  --navy: #10233f;
+  --navy-soft: #15325a;
+  --accent: #c59a3d;
+  --accent-soft: rgba(197, 154, 61, 0.12);
+  --success: #1f7a5c;
+  --danger: #b45309;
+  --shadow: 0 24px 64px rgba(15, 23, 42, 0.08);
+}
+
+:root[data-theme="dark"] {
+  --bg: #091321;
+  --bg-soft: #0d192c;
+  --surface: rgba(14, 26, 45, 0.84);
+  --surface-strong: #10233f;
+  --line: rgba(255, 255, 255, 0.08);
+  --text: #f8fafc;
+  --muted: #94a3b8;
+  --navy: #08111f;
+  --navy-soft: #10233f;
+  --accent: #d6a84f;
+  --accent-soft: rgba(214, 168, 79, 0.16);
+  --success: #6ee7b7;
+  --danger: #fdba74;
+  --shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+  color-scheme: dark;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  font-family: "Manrope", sans-serif;
+  background:
+    radial-gradient(circle at top left, rgba(197, 154, 61, 0.08), transparent 28%),
+    radial-gradient(circle at top right, rgba(16, 35, 63, 0.16), transparent 24%),
+    var(--bg);
+  color: var(--text);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5 {
+  font-family: "Sora", sans-serif;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+@layer base {
+  input,
+  select,
+  textarea {
+    @apply w-full rounded-2xl border px-4 py-3 text-sm outline-none transition;
+    border-color: var(--line);
+    background: color-mix(in srgb, var(--surface-strong) 88%, transparent);
+    color: var(--text);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--muted);
+  }
+
+  input:focus,
+  select:focus,
+  textarea:focus {
+    border-color: color-mix(in srgb, var(--accent) 52%, white);
+    box-shadow: 0 0 0 4px rgba(197, 154, 61, 0.12);
+  }
+}
+
+@layer components {
+  .shell {
+    @apply min-h-screen;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent 24%),
+      var(--bg);
+  }
+
+  .section-shell {
+    @apply mx-auto max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+
+  .panel {
+    @apply rounded-[28px] border p-6 backdrop-blur-md;
+    border-color: var(--line);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+
+  .stat-card {
+    @apply rounded-[24px] border p-5;
+    border-color: var(--line);
+    background: color-mix(in srgb, var(--surface-strong) 92%, transparent);
+  }
+
+  .stat-card-accent {
+    background:
+      linear-gradient(135deg, rgba(197, 154, 61, 0.16), transparent 55%),
+      color-mix(in srgb, var(--surface-strong) 92%, transparent);
+  }
+
+  .section-eyebrow {
+    @apply text-xs font-semibold uppercase tracking-[0.32em];
+    color: var(--accent);
+  }
+
+  .badge {
+    @apply inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition;
+    background: var(--navy);
+    color: white;
+  }
+
+  .btn-primary:hover {
+    background: var(--navy-soft);
+    transform: translateY(-1px);
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border px-5 py-3 text-sm font-semibold transition;
+    border-color: var(--line);
+    background: color-mix(in srgb, var(--surface-strong) 90%, transparent);
+    color: var(--text);
+  }
+
+  .btn-secondary:hover,
+  .btn-ghost:hover {
+    background: color-mix(in srgb, var(--accent-soft) 52%, var(--surface-strong));
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition;
+    color: var(--muted);
+  }
+
+  .nav-link {
+    @apply text-sm font-medium transition;
+    color: var(--muted);
+  }
+
+  .nav-link:hover {
+    color: var(--text);
+  }
+
+  .workspace-tab {
+    @apply rounded-[24px] border p-4 text-left transition;
+    border-color: var(--line);
+    background: color-mix(in srgb, var(--surface-strong) 92%, transparent);
+  }
+
+  .workspace-tab:hover {
+    transform: translateY(-1px);
+    border-color: color-mix(in srgb, var(--accent) 36%, var(--line));
+  }
+
+  .workspace-tab-active {
+    background:
+      linear-gradient(135deg, rgba(197, 154, 61, 0.16), transparent 60%),
+      color-mix(in srgb, var(--surface-strong) 96%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 44%, var(--line));
+    box-shadow: inset 0 0 0 1px rgba(197, 154, 61, 0.14);
+  }
+
+  .student-search-card {
+    @apply rounded-[24px] border p-4 text-left transition;
+    border-color: var(--line);
+    background: color-mix(in srgb, var(--surface-strong) 94%, transparent);
+  }
+
+  .student-search-card:hover {
+    border-color: color-mix(in srgb, var(--accent) 36%, var(--line));
+    transform: translateY(-1px);
+  }
+
+  .student-search-card-active {
+    background:
+      linear-gradient(135deg, rgba(197, 154, 61, 0.14), transparent 58%),
+      color-mix(in srgb, var(--surface-strong) 98%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 48%, var(--line));
+  }
+
+  .table-wrap {
+    @apply overflow-hidden rounded-[24px] border;
+    border-color: var(--line);
+  }
+
+  .data-table {
+    @apply min-w-full border-collapse text-left text-sm;
+  }
+
+  .data-table th {
+    @apply px-4 py-3 text-xs font-semibold uppercase tracking-[0.18em];
+    color: var(--muted);
+    background: color-mix(in srgb, var(--surface-strong) 96%, transparent);
+  }
+
+  .data-table td {
+    @apply px-4 py-4 align-top;
+    border-top: 1px solid var(--line);
+  }
+
+  .hero-grid {
+    @apply grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center;
+  }
+
+  .video-shell {
+    @apply relative overflow-hidden rounded-[32px] border;
+    border-color: rgba(255, 255, 255, 0.08);
+    background: #08111f;
+  }
+}

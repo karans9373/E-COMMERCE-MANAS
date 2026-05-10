@@ -1,0 +1,18 @@
+ffconcat version 1.0
+file 'library-01.jpg'
+duration 3.5
+file 'library-02.jpg'
+duration 3.5
+file 'library-03.jpg'
+duration 3.5
+file 'library-04.jpg'
+duration 3.5
+file 'library-05.jpg'
+duration 3.5
+file 'library-06.jpg'
+duration 3.5
+file 'library-07.jpg'
+duration 3.5
+file 'library-08.jpg'
+duration 3.5
+file 'library-08.jpg'
