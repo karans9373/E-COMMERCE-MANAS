@@ -71,4 +71,5 @@ npm run build
 - Backend is ready for Render or any Docker-friendly Python host
 - Frontend is ready for Netlify deployment using the root `netlify.toml`
 - Set `VITE_API_BASE_URL` in Netlify to your deployed backend URL with `/api/v1`
+- For Render backend deploys in this mixed repo, use `backend/requirements-render.txt` instead of the full `requirements.txt`
 - Default local development uses SQLite through `DATABASE_URL`
