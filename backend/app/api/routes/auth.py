@@ -67,6 +67,10 @@ def build_library_card(user: User) -> dict:
         "card_number": f"ALOS-{code}",
         "member_name": user.full_name,
         "department": user.department,
+        "student_id": user.student_id,
+        "phone": user.phone,
+        "email": user.email,
+        "avatar_url": user.avatar_url,
         "status": "active" if user.is_active else "inactive",
         "issued_on": user.created_at.date().isoformat(),
         "valid_till": f"{datetime.utcnow().year + 4}-03-31",
@@ -226,6 +230,8 @@ def list_users(
                 "active_books": len([loan for loan in user.loans if loan.status.value in {"issued", "overdue"}]),
                 "pending_dues": round(sum((loan.fine.amount - loan.fine.paid_amount) if loan.fine else loan.fine_accrued for loan in user.loans), 2),
                 "created_at": user.created_at.isoformat(),
+                "avatar_url": user.avatar_url,
+                "library_card": build_library_card(user),
             }
             for user in users
         ]
@@ -265,6 +271,14 @@ def create_student(
             "student_id": user.student_id,
             "phone": user.phone,
             "department": user.department,
+            "email": user.email,
+            "avatar_url": user.avatar_url,
+            "created_at": user.created_at.isoformat(),
+            "active_books": 0,
+            "pending_dues": 0,
+            "role": user.role.value,
+            "is_active": user.is_active,
+            "library_card": build_library_card(user),
         },
     }
 

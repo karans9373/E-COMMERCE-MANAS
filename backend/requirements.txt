@@ -9,15 +9,10 @@ passlib[bcrypt]==1.7.4
 cryptography==45.0.6
 email-validator==2.2.0
 redis==6.4.0
-pandas==2.3.1
-numpy==2.3.1
-scipy==1.16.0
 httpx==0.28.1
 websockets==15.0.1
 python-multipart==0.0.20
 orjson==3.11.1
-scikit-learn==1.7.1
 tenacity==9.1.2
 loguru==0.7.3
 pytest==8.4.1
-yfinance==0.2.65

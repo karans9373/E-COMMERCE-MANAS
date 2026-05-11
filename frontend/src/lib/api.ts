@@ -1,5 +1,5 @@
 import axios from "axios";
-import { BookCollection, CatalogMeta, DashboardOverview, DuePayload, LoanPayload, LoginResponse, UserRosterPayload } from "../types";
+import { BookCollection, CatalogMeta, CreateStudentResponse, DashboardOverview, DuePayload, LoanPayload, LoginResponse, UserRosterPayload } from "../types";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim() || "http://127.0.0.1:8000/api/v1";
 
@@ -68,8 +68,8 @@ export async function createStudent(payload: {
   phone: string;
   email?: string;
   avatar_url?: string;
-}) {
-  const response = await api.post("/auth/students", payload);
+}): Promise<CreateStudentResponse> {
+  const response = await api.post<CreateStudentResponse>("/auth/students", payload);
   return response.data;
 }
 

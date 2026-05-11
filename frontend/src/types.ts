@@ -160,8 +160,28 @@ export type UserRosterItem = {
   active_books: number;
   pending_dues: number;
   created_at: string;
+  avatar_url?: string | null;
+  library_card?: LibraryCard | null;
 };
 
 export type UserRosterPayload = {
   items: UserRosterItem[];
+};
+
+export type LibraryCard = {
+  card_number: string;
+  member_name: string;
+  department: string;
+  student_id?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  avatar_url?: string | null;
+  status: string;
+  issued_on: string;
+  valid_till: string;
+};
+
+export type CreateStudentResponse = {
+  message: string;
+  student: UserRosterItem;
 };
