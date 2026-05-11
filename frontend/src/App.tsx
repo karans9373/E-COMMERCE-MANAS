@@ -789,15 +789,7 @@ function AuthenticatedHeader({
             hint="Occupied reading seats"
           />
           <HeaderMetric label="Reservation Queue" value={String(overview?.operations.reservation_queue || 0)} hint="Books waiting in queue" />
-          <div className="rounded-[24px] border p-4" style={{ borderColor: "var(--line)" }}>
-            <div className="text-xs uppercase tracking-[0.18em] text-[var(--muted)]">Quick Action</div>
-            <div className="mt-3 text-lg font-semibold text-[var(--text)]">Open Home</div>
-            <div className="mt-1 text-sm text-[var(--muted)]">Return to the main dashboard whenever you need another module.</div>
-            <Button className="mt-4" type="button" onClick={() => onNavigate("home")}>
-              <Home size={16} />
-              Home
-            </Button>
-          </div>
+          <HeaderMetric label="Fine Rule" value={`Rs ${overview?.operations.fine_per_day || 20}`} hint="Per day after 7 days" />
         </div>
       </div>
     </section>
