@@ -1,0 +1,17 @@
+{
+  "name": "Velora Luxe Commerce",
+  "short_name": "Velora",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#07111f",
+  "theme_color": "#07111f",
+  "description": "Premium luxury e-commerce storefront with admin analytics and marketplace support.",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

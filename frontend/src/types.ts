@@ -1,187 +1,198 @@
-export type SessionUser = {
-  id: number;
-  email: string;
-  full_name: string;
-  role: string;
-  department: string;
-  student_id?: string | null;
-  avatar_url?: string | null;
-  preferred_language?: string;
-};
+export type ThemeMode = "light" | "dark";
+export type CurrencyCode = "INR" | "USD" | "AED";
+export type LanguageCode = "EN" | "HI" | "AR";
+export type AppRoute =
+  | "home"
+  | "shop"
+  | "product"
+  | "cart"
+  | "checkout"
+  | "wishlist"
+  | "dashboard"
+  | "admin"
+  | "tracking"
+  | "about"
+  | "contact"
+  | "faq"
+  | "privacy"
+  | "terms"
+  | "seller";
 
-export type CategoryOption = {
-  id: number;
+export type Category = {
+  id: string;
   name: string;
+  slug: string;
   description: string;
+  accent: string;
 };
 
-export type CatalogMeta = {
-  genres: string[];
-  authors: string[];
-  categories: CategoryOption[];
-  departments: string[];
-  courses: string[];
-};
-
-export type BookItem = {
-  id: number;
-  title: string;
-  subtitle: string | null;
+export type Review = {
+  id: string;
   author: string;
-  isbn: string;
-  publisher: string;
-  genre: string;
-  rack_number: string;
-  shelf_location: string;
-  quantity: number;
-  available_quantity: number;
-  availability_status: string;
-  stock_label: string;
-  format: string;
-  language: string;
-  publication_year: number;
-  pages: number;
-  cover_image_url: string;
-  description: string;
-  tags: string[];
-  average_rating: number;
-  ratings_count: number;
-  total_issues: number;
-  popularity_score: number;
-  ai_summary: string;
-  category: string | null;
-  barcode_value: string;
-  qr_code_value: string;
-  reservation_count: number;
-  active_loans: number;
-};
-
-export type BookCollection = {
-  results: BookItem[];
-  ai_suggestions: string[];
-  query: string;
-  total: number;
-};
-
-export type LoginResponse = {
-  access_token: string;
-  token_type: string;
-  user: SessionUser;
-};
-
-export type DashboardOverview = {
-  brand: {
-    name: string;
-    tagline: string;
-    institution: string;
-  };
-  user: {
-    name: string;
-    role: string;
-    department: string;
-  };
-  stats: {
-    total_books: number;
-    total_titles: number;
-    issued_books: number;
-    returned_books: number;
-    pending_fines: number;
-    total_students: number;
-    total_librarians: number;
-    total_admins: number;
-    pending_approvals: number;
-    total_reservations: number;
-    active_users: number;
-    low_stock_books: number;
-    unavailable_books: number;
-  };
-  status_breakdown: { name: string; value: number }[];
-  popular_books: { title: string; issues: number; rating: number }[];
-  operations: {
-    seat_capacity: number;
-    occupied_seats: number;
-    digital_assets: number;
-    today_visitors: number;
-    reservation_queue: number;
-    fine_per_day: number;
-    issue_limit: number;
-  };
-  charts: {
-    monthly_activity: { label: string; issues: number; returns: number }[];
-    fine_collection: { label: string; amount: number }[];
-    category_demand: { label: string; value: number }[];
-  };
-};
-
-export type LoanItem = {
-  id: number;
-  book_id: number;
-  book_title: string;
-  book_cover: string;
-  student_name: string;
-  student_id: string | null;
-  status: string;
-  issue_date: string;
-  due_date: string;
-  returned_date: string | null;
-  fine_amount: number;
-  request_note: string;
-  phone: string | null;
-};
-
-export type LoanPayload = {
-  items: LoanItem[];
-};
-
-export type DueItem = {
-  loan_id: number;
-  student_name: string;
-  student_id: string | null;
-  phone: string | null;
-  book_title: string;
-  due_date: string;
-  days_overdue: number;
-  pending_rupees: number;
-};
-
-export type DuePayload = {
-  items: DueItem[];
-};
-
-export type UserRosterItem = {
-  id: number;
-  full_name: string;
-  email: string;
   role: string;
-  department: string;
-  student_id: string | null;
-  phone: string | null;
-  is_active: boolean;
-  active_books: number;
-  pending_dues: number;
-  created_at: string;
-  avatar_url?: string | null;
-  library_card?: LibraryCard | null;
+  rating: number;
+  title: string;
+  body: string;
+  likes: number;
+  verified: boolean;
+  mediaType?: "image" | "video";
 };
 
-export type UserRosterPayload = {
-  items: UserRosterItem[];
+export type VariantGroup = {
+  name: string;
+  values: string[];
 };
 
-export type LibraryCard = {
-  card_number: string;
-  member_name: string;
-  department: string;
-  student_id?: string | null;
-  phone?: string | null;
-  email?: string | null;
-  avatar_url?: string | null;
-  status: string;
-  issued_on: string;
-  valid_till: string;
+export type Product = {
+  id: string;
+  slug: string;
+  name: string;
+  brand: string;
+  seller: string;
+  shortDescription: string;
+  description: string;
+  category: string;
+  subcategory: string;
+  price: number;
+  originalPrice: number;
+  currency: CurrencyCode;
+  rating: number;
+  reviewCount: number;
+  inventory: number;
+  soldCount: number;
+  tags: string[];
+  colors: string[];
+  sizes: string[];
+  storage: string[];
+  heroGradient: string;
+  images: string[];
+  variants: VariantGroup[];
+  featured?: boolean;
+  trending?: boolean;
+  flashSaleEndsAt?: string;
 };
 
-export type CreateStudentResponse = {
+export type OrderLine = {
+  productId: string;
+  name: string;
+  quantity: number;
+  unitPrice: number;
+};
+
+export type CartItem = {
+  productId: string;
+  quantity: number;
+  selectedColor: string;
+  selectedSize: string;
+  selectedStorage: string;
+  savedForLater?: boolean;
+};
+
+export type Address = {
+  id: string;
+  title: string;
+  name: string;
+  line1: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+  phone: string;
+};
+
+export type DashboardOrder = {
+  id: string;
+  status: "Processing" | "Packed" | "Shipped" | "Delivered";
+  eta: string;
+  total: number;
+  items: number;
+  paymentMethod: "Razorpay" | "Stripe" | "COD";
+};
+
+export type AdminOrder = DashboardOrder & {
+  customerName: string;
+  customerEmail: string;
+  createdAt: string;
+  addressLine: string;
+  lines: OrderLine[];
+};
+
+export type UserProfile = {
+  id: string;
+  name: string;
+  email: string;
+  avatar: string;
+  phone: string;
+  rewardPoints: number;
+  referralCode: string;
+  verified: boolean;
+  role: "customer" | "admin" | "seller";
+};
+
+export type SalesPoint = {
+  month: string;
+  revenue: number;
+  orders: number;
+};
+
+export type TrafficPoint = {
+  channel: string;
+  value: number;
+};
+
+export type SellerMetric = {
+  label: string;
+  value: string;
+  change: string;
+};
+
+export type Coupon = {
+  code: string;
+  label: string;
+  discountPercent: number;
+};
+
+export type FAQItem = {
+  id: string;
+  question: string;
+  answer: string;
+};
+
+export type NotificationItem = {
+  id: string;
   message: string;
-  student: UserRosterItem;
+};
+
+export type StoreState = {
+  theme: ThemeMode;
+  route: AppRoute;
+  selectedProductId: string;
+  cart: CartItem[];
+  wishlist: string[];
+  recentlyViewed: string[];
+  user: UserProfile;
+  addresses: Address[];
+  orders: DashboardOrder[];
+  currency: CurrencyCode;
+  language: LanguageCode;
+  couponCode: string;
+  search: string;
+};
+
+export type CheckoutPayload = {
+  paymentMethod: "Razorpay" | "Stripe" | "COD";
+  addressId: string;
+  couponCode?: string;
+};
+
+export type CheckoutResponse = {
+  orderId: string;
+  paymentStatus: "success" | "pending";
+  redirectRoute: AppRoute;
+};
+
+export type DashboardBundle = {
+  sales: SalesPoint[];
+  traffic: TrafficPoint[];
+  sellerMetrics: SellerMetric[];
 };

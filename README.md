@@ -1,75 +1,76 @@
-# Aether Library OS
+# Velora Luxe Commerce
 
-A premium AI-powered Library Management System built with React, Tailwind CSS, Framer Motion, FastAPI, SQLAlchemy, JWT authentication, and MySQL-ready deployment support.
+Velora is a premium, production-style full-stack e-commerce experience designed to look and feel like a real funded startup product rather than a template demo. The project includes a luxury React storefront, admin analytics, seller dashboard surfaces, PWA support, premium motion design, and a Node/Express commerce API scaffold with Mongo-ready models.
 
-## Highlights
+## What’s Included
 
-- Cinematic landing page with premium dark/light theme
-- Role-based authentication for admin, librarian, and student
-- AI smart search with fuzzy ranking, recommendations, and chatbot responses
-- Book issuing, return tracking, reservation queues, fines, wishlist, and notifications
-- Analytics dashboard with charts, activity logs, and popular book insights
-- Docker-ready architecture with separate frontend and backend services
+- Premium React + Tailwind + Framer Motion storefront
+- Dark/light theme with glassmorphism and custom motion system
+- Shop, product, cart, checkout, wishlist, user dashboard, admin dashboard, order tracking, seller dashboard, and legal/content pages
+- Smart search suggestions, quick preview modal, related products, recently viewed, save-for-later, coupon logic, and PDF invoice export
+- AI concierge chat widget, live purchase toast, newsletter capture, and currency/language controls
+- PWA assets with manifest, service worker, and installable shell
+- Node.js + Express backend scaffold with JWT auth helpers, Razorpay/Stripe demo endpoints, rate limiting, Helmet, and MongoDB model definitions
+- Python helper script for generating a JSON seed catalog
 
-## Tech Stack
+## Stack
 
-- Frontend: React, TypeScript, Tailwind CSS, Framer Motion, Recharts, Vite
-- Backend: FastAPI, SQLAlchemy ORM, Pydantic, JWT auth
-- Database: MySQL-ready configuration with SQLite local fallback
+- Frontend: React, TypeScript, Tailwind CSS, Framer Motion, Recharts, jsPDF, Vite
+- Backend: Node.js, Express.js, JWT, Helmet, express-rate-limit, Mongoose
+- Database Target: MongoDB
+- Payments: Razorpay + Stripe integration hooks
+- Extra tooling: Python seed generator
 
-## Seeded Demo Accounts
+## Project Structure
 
-- Admin: `admin@aetherlibrary.com` / `Admin@123`
-- Librarian: `librarian@aetherlibrary.com` / `Library@123`
-- Student: `student@aetherlibrary.com` / `Student@123`
-- Demo OTP: `2026`
+- `frontend/`: premium storefront and dashboards
+- `backend-node/`: Node/Express commerce API scaffold
+- `scripts/generate_dummy_catalog.py`: helper to emit sample catalog JSON for backend seeding
+- `backend/`: previous Python backend retained in the repo and left untouched
 
-## Local Setup
+## Frontend Setup
 
 ```powershell
-.\infra\setup_windows.ps1
+cd frontend
 Copy-Item .env.example .env -Force
+npm install
+npm run dev
 ```
 
-Start the backend:
+Frontend runs on `http://127.0.0.1:5173`
+
+## Backend Setup
 
 ```powershell
-.\infra\start_backend.ps1
+cd backend-node
+Copy-Item .env.example .env -Force
+npm install
+npm run dev
 ```
 
-Start the frontend:
+Backend runs on `http://127.0.0.1:5000`
 
-```powershell
-.\infra\start_frontend.ps1
-```
+Health check: `GET /api/health`
 
-Frontend: `http://127.0.0.1:5173`
+## Demo Surfaces
 
-Backend docs: `http://127.0.0.1:8000/docs`
-
-## Important Endpoints
-
-- `POST /api/v1/auth/login`
-- `GET /api/v1/dashboard/overview`
-- `GET /api/v1/books`
-- `GET /api/v1/books/smart-search`
-- `POST /api/v1/library/issue-request`
-- `POST /api/v1/library/reserve/{book_id}`
-- `POST /api/v1/assistant/chat`
+- Email login and OTP UX are wired with demo fallback responses
+- Google OAuth button is scaffolded for backend integration
+- Razorpay and Stripe init actions return demo gateway status unless real credentials are supplied
+- Storefront data gracefully falls back to rich local seed data if the backend is offline
 
 ## Verification
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest backend\tests
 cd frontend
 npm run build
 ```
 
+Verified on `2026-05-12`: frontend production build succeeds.
+
 ## Deployment Notes
 
-- Set `MYSQL_URL` in `.env` for MySQL production deployment
-- Backend is ready for Render or any Docker-friendly Python host
-- Frontend is ready for Netlify deployment using the root `netlify.toml`
-- Set `VITE_API_BASE_URL` in Netlify to your deployed backend URL with `/api/v1`
-- For Render backend deploys in this mixed repo, use `backend/requirements-render.txt` instead of the full `requirements.txt`
-- Default local development uses SQLite through `DATABASE_URL`
+- Frontend is deployment-ready for Vercel or Netlify
+- Backend is deployment-ready for Render after installing `backend-node` dependencies and setting environment variables
+- Set `VITE_API_BASE_URL` in the frontend host to your deployed backend URL ending with `/api`
+- Set `MONGODB_URI`, `JWT_SECRET`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `STRIPE_SECRET_KEY`, and `GOOGLE_CLIENT_ID` before production release

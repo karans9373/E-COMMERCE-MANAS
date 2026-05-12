@@ -1,89 +1,120 @@
 import { LucideIcon } from "lucide-react";
-import { ReactNode } from "react";
+import { HTMLAttributes, ReactNode } from "react";
+import { motion } from "framer-motion";
 
-export function SectionHeading({
-  eyebrow,
-  title,
-  subtitle,
-}: {
-  eyebrow: string;
-  title: string;
-  subtitle: string;
-}) {
-  return (
-    <div className="max-w-3xl">
-      <p className="section-eyebrow">{eyebrow}</p>
-      <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[var(--text)] sm:text-4xl">{title}</h2>
-      <p className="mt-4 text-sm leading-7 text-[var(--muted)] sm:text-base">{subtitle}</p>
-    </div>
-  );
+export function GlassPanel({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <div className={`glass-panel ${className}`.trim()}>{children}</div>;
 }
 
-export function Panel({
+export function Eyebrow({ children }: { children: ReactNode }) {
+  return <p className="section-eyebrow">{children}</p>;
+}
+
+export function PrimaryButton({
   children,
-  className = "",
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
-  return <div className={`panel ${className}`.trim()}>{children}</div>;
-}
-
-export function StatCard({
-  label,
-  value,
-  icon: Icon,
-  tone = "neutral",
-}: {
-  label: string;
-  value: ReactNode;
-  icon?: LucideIcon;
-  tone?: "neutral" | "accent";
-}) {
-  return (
-    <div className={`stat-card ${tone === "accent" ? "stat-card-accent" : ""}`}>
-      {Icon ? (
-        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]">
-          <Icon size={18} />
-        </div>
-      ) : null}
-      <div className="mt-4 text-sm text-[var(--muted)]">{label}</div>
-      <div className="mt-1 text-2xl font-semibold text-[var(--text)]">{value}</div>
-    </div>
-  );
-}
-
-export function Badge({ children }: { children: ReactNode }) {
-  return <span className="badge">{children}</span>;
-}
-
-export function Button({
-  children,
-  variant = "primary",
   className = "",
   ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "secondary" | "ghost";
-}) {
-  const variantClass = variant === "primary" ? "btn-primary" : variant === "secondary" ? "btn-secondary" : "btn-ghost";
+}: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button className={`${variantClass} ${className}`.trim()} {...props}>
+    <button className={`btn-primary ${className}`.trim()} {...props}>
       {children}
     </button>
   );
 }
 
-export function Field({
-  label,
+export function SecondaryButton({
   children,
+  className = "",
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button className={`btn-secondary ${className}`.trim()} {...props}>
+      {children}
+    </button>
+  );
+}
+
+export function StatTile({
+  icon: Icon,
+  label,
+  value,
+  helper,
 }: {
+  icon: LucideIcon;
   label: string;
-  children: ReactNode;
+  value: string;
+  helper: string;
 }) {
   return (
-    <label className="block">
-      <span className="mb-2 block text-sm font-medium text-[var(--muted)]">{label}</span>
-      {children}
-    </label>
+    <motion.div whileHover={{ y: -4 }} className="metric-tile">
+      <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 text-white">
+        <Icon size={18} />
+      </div>
+      <div className="mt-4 text-xs uppercase tracking-[0.24em] text-white/55">{label}</div>
+      <div className="mt-2 text-3xl font-semibold text-white">{value}</div>
+      <div className="mt-2 text-sm text-white/60">{helper}</div>
+    </motion.div>
   );
+}
+
+export function SectionTitle({ eyebrow, title, body }: { eyebrow: string; title: string; body: string }) {
+  return (
+    <div className="max-w-3xl">
+      <Eyebrow>{eyebrow}</Eyebrow>
+      <h2 className="mt-4 text-3xl font-semibold tracking-tight md:text-5xl">{title}</h2>
+      <p className="mt-4 text-sm leading-7 text-[var(--muted)] md:text-base">{body}</p>
+    </div>
+  );
+}
+
+export function Badge({ children, muted = false }: { children: ReactNode; muted?: boolean }) {
+  return <span className={muted ? "badge-muted" : "badge-pill"}>{children}</span>;
+}
+
+export function LoaderCard() {
+  return <div className="skeleton-card" aria-hidden="true" />;
+}
+
+export function HoverCard({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return (
+    <motion.div whileHover={{ y: -8, scale: 1.01 }} transition={{ type: "spring", stiffness: 220, damping: 18 }} className={className}>
+      {children}
+    </motion.div>
+  );
+}
+
+export function FieldShell({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <div className={`field-shell ${className}`.trim()}>{children}</div>;
+}
+
+export function Divider() {
+  return <div className="h-px bg-white/10" />;
+}
+
+export function EmptyState({
+  title,
+  body,
+  action,
+}: {
+  title: string;
+  body: string;
+  action?: ReactNode;
+}) {
+  return (
+    <GlassPanel className="text-center">
+      <div className="mx-auto max-w-md py-10">
+        <div className="text-xl font-semibold">{title}</div>
+        <p className="mt-3 text-sm text-[var(--muted)]">{body}</p>
+        {action ? <div className="mt-6">{action}</div> : null}
+      </div>
+    </GlassPanel>
+  );
+}
+
+export function GradientBorder({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <div className={`gradient-border ${className}`.trim()}>{children}</div>;
+}
+
+export function Dot({ className = "" }: HTMLAttributes<HTMLSpanElement>) {
+  return <span className={`inline-block h-2 w-2 rounded-full bg-emerald-400 ${className}`.trim()} />;
 }
